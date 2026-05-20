@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fawry Plus — Payment Points</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Sans+Arabic:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root {
+    --teal: #00c8aa;
+    --teal-dark: #009e87;
+    --ink: #0d1117;
+    --ink2: #1a2332;
+    --sand: #f5f0e8;
+    --muted: #8899aa;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --tag: #e8faf7;
+    --tag-text: #007a67;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--sand);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  header {
+    background: var(--ink);
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    box-shadow: 0 2px 20px rgba(0,0,0,0.3);
+  }
+
+  .logo-mark {
+    width: 40px; height: 40px;
+    background: var(--teal);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 800; color: var(--ink);
+    flex-shrink: 0;
+  }
+
+  .header-text h1 {
+    font-size: 17px; font-weight: 700;
+    color: #fff; letter-spacing: 0.01em;
+  }
+  .header-text p {
+    font-size: 12px; color: var(--muted); font-weight: 400;
+  }
+
+  .header-count {
+    margin-left: auto;
+    background: rgba(0,200,170,0.15);
+    border: 1px solid rgba(0,200,170,0.3);
+    color: var(--teal);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px; font-weight: 600;
+  }
+
+  /* LAYOUT */
+  .app {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    height: calc(100vh - 64px);
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    background: var(--card);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .controls {
+    padding: 20px;
+    border-bottom: 1px solid var(--border);
+    background: #fff;
+  }
+
+  .search-wrap {
+    position: relative;
+    margin-bottom: 12px;
+  }
+
+  .search-wrap svg {
+    position: absolute; left: 12px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  #search {
+    width: 100%;
+    padding: 11px 12px 11px 38px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    color: var(--ink);
+    background: var(--sand);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  #search:focus { border-color: var(--teal); background: #fff; }
+
+  #gov-filter {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    color: var(--ink);
+    background: var(--sand);
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238899aa' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 32px;
+  }
+
+  #gov-filter:focus { border-color: var(--teal); }
+
+  .results-info {
+    font-size: 12px; color: var(--muted);
+    margin-top: 10px;
+  }
+
+  .results-info span { color: var(--teal); font-weight: 600; }
+
+  /* LIST */
+  .branch-list {
+    overflow-y: auto;
+    flex: 1;
+    padding: 12px;
+  }
+
+  .branch-list::-webkit-scrollbar { width: 4px; }
+  .branch-list::-webkit-scrollbar-track { background: transparent; }
+  .branch-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .branch-card {
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    background: #fff;
+  }
+
+  .branch-card:hover {
+    border-color: var(--teal);
+    box-shadow: 0 4px 16px rgba(0,200,170,0.12);
+    transform: translateY(-1px);
+  }
+
+  .branch-card.active {
+    border-color: var(--teal);
+    background: var(--tag);
+    box-shadow: 0 4px 20px rgba(0,200,170,0.18);
+  }
+
+  .card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .card-names { flex: 1; }
+
+  .name-en {
+    font-size: 14px; font-weight: 700;
+    color: var(--ink); line-height: 1.3;
+  }
+
+  .name-ar {
+    font-size: 12px; color: var(--muted);
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    margin-top: 2px;
+  }
+
+  .gov-tag {
+    background: var(--tag);
+    color: var(--tag-text);
+    font-size: 11px; font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .card-address {
+    font-size: 11.5px; color: var(--muted);
+    line-height: 1.5;
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    direction: rtl; text-align: right;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .open-maps {
+    display: inline-flex; align-items: center; gap: 4px;
+    margin-top: 8px;
+    color: var(--teal-dark);
+    font-size: 11.5px; font-weight: 600;
+    text-decoration: none;
+    padding: 4px 0;
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.15s;
+  }
+  .open-maps:hover { border-color: var(--teal); }
+
+  .no-results {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .no-results .emoji { font-size: 36px; margin-bottom: 12px; }
+
+  /* MAP */
+  #map {
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+  }
+
+  /* Leaflet popup */
+  .leaflet-popup-content-wrapper {
+    border-radius: 12px !important;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.15) !important;
+    font-family: 'Syne', sans-serif !important;
+    border: none !important;
+  }
+
+  .popup-inner { padding: 4px; }
+  .popup-title { font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+  .popup-ar { font-size: 12px; color: var(--muted); font-family: 'IBM Plex Sans Arabic', sans-serif; direction: rtl; margin-bottom: 6px; }
+  .popup-gov { display: inline-block; background: var(--tag); color: var(--tag-text); font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 5px; margin-bottom: 8px; }
+  .popup-addr { font-size: 11px; color: var(--muted); direction: rtl; text-align: right; font-family: 'IBM Plex Sans Arabic', sans-serif; line-height: 1.5; margin-bottom: 10px; }
+  .popup-link {
+    display: block; text-align: center;
+    background: var(--teal); color: #fff;
+    padding: 8px 16px; border-radius: 8px;
+    text-decoration: none; font-size: 12px; font-weight: 700;
+    transition: background 0.15s;
+  }
+  .popup-link:hover { background: var(--teal-dark); }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: 45vh 55vh; }
+    .sidebar { border-right: none; border-bottom: 1px solid var(--border); height: 100%; }
+    header { padding: 14px 16px; }
+    .header-count { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-mark">F</div>
+  <div class="header-text">
+    <h1>Fawry Plus — Payment Points</h1>
+    <p>Find the nearest branch to pay your voucher</p>
+  </div>
+  <div class="header-count" id="header-count">199 locations</div>
+</header>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="controls">
+      <div class="search-wrap">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+        </svg>
+        <input type="text" id="search" placeholder="Search by name or address…" autocomplete="off">
+      </div>
+      <select id="gov-filter">
+        <option value="">All Governorates</option>
+      </select>
+      <div class="results-info">Showing <span id="count">199</span> of 199 branches</div>
+    </div>
+    <div class="branch-list" id="branch-list"></div>
+  </aside>
+
+  <div id="map"></div>
+</div>
+
+<script>
+const BRANCHES = [{"name_en": "Helwan", "name_ar": "حلوان", "address": "عقار 35أ - شارع أحمد أنسي - ناصية شارع شريف - حلوان", "governorate": "Cairo", "maps_link": "https://goo.gl/maps/ZhaJdWuKXzJyX41VA"}, {"name_en": "Mataria", "name_ar": "المطرية", "address": "عقار رقم 40 شارع المطرية الدور الأرضى شمال مدخل العقار قريب من سوبر ماركت الفرجانى", "governorate": "Cairo", "maps_link": "https://goo.gl/maps/7apyBYPEQrqVnwSM6"}, {"name_en": "HaramTawoon", "name_ar": "هرم تعاون", "address": "محطة التعاون عقار رقم 188 شارع الهرم الرئيسى بعد فندق اركان بيراميدز وبجوار ويسترن يونيون", "governorate": "Giza", "maps_link": "https://goo.gl/maps/CWMqenb3mGXb6DeY9"}, {"name_en": "AinShams1", "name_ar": "عين شمس", "address": "عقار رقم 83 الدور الأرضى شارع عين شمس-ناصية شارع الحكيم بجوار مطعم كوك دوور", "governorate": "Cairo", "maps_link": "https://goo.gl/maps/qPokphruAeiSo7AGA"}, {"name_en": "Tairan", "name_ar": "الطيران", "address": "عقار رقم 16 شارع محمود شلتوت امتداد شارع الطيران قطعة رقم 10 بلوك 43 المنطقة الاولى الدور الارضى بجوار مطعم كوك دوور وصيدلية د/كريم", "governorate": "Cairo", "maps_link": "https://goo.gl/maps/yNUaNx8hvtQDuZuN8"}, {"name_en": "FasialTawoon", "name_ar": "فيصل تعاون", "address": "محطة بنزين التعاون عقار رقم 254 شارع الملك فيصل الرئيسى وبجوار موبايل شوب", "governorate": "Giza", "maps_link": "https://goo.gl/maps/FYSoULWxJFk5Y4Rj6"}, {"name_en": "Suez", "name_ar": "السويس", "address": "المحلين التجاريين أرقام1,2 بواجهة العقار رقم517 شارع الجيش بجوارالبطل للتوريدات_حى الأربعين_السويس", "governorate": "Suez", "maps_link": "https://goo.gl/maps/W9VHcyFmpR5QJnzb7"}, {"name_en": "MansouraMashaya", "name_ar": "المنصوره مشايه", "address": "محل رقم 2 الدور الرضى بالعقار الكائن بمدينة المنصورة بالمشاية السفلية برج الجزيرة بلازا محافظة الدقهلية", "governorate": "Dakahlia", "maps_link": "https://goo.gl/maps/i4rSVmXkqzjTtmcq6"}, {"name_en": "Abasia", "name_ar": "العباسيه", "address": "عقار رقم 110 شارع العباسية امام بنك عودة", "governorate": "Cairo", "maps_link": "https://goo.gl/maps/D1WQzMyY6nt9of6p6"}, {"name_en": "AlexMandarah", "name_ar": "المندرة", "address": "محلين 2و3 بالعقار رقم425 شارع جمال عبد الناصر ناصية شارع 252 المندرة قسم ثان المنتزة محافظة الأسكندرية", "governorate": "Alexandria", "maps_link": "https://goo.gl/maps/Ce78yWvgivkokD2GA"}, {"name_en": "Tanta", "name_ar": "طنطا", "address": "عقار رقم 1 شارع حسن رضوان_قسم ثان بندر طنطا_الغربية", "governorate": "Gharbia", "maps_link": "https://goo.gl/maps/N3Xj9horJ5q7kMdU8"}, {"name_en": "Zagazig", "name_ar": "الزقازيق", "address": "30شارع عبد العزيز على _المساكن التعاونية_الزقازيق ثان_الشرقية", "governorate": "Sharqia", "maps_link": "https://goo.gl/maps/vhsZhKSyLtoB2zDN6"}, {"name_en": "Ismailia", "name_ar": "الاسماعليه", "address": "المحل التجارى رقم 3 الكائن بالعقار رقم224 شارع شبين الكوم-برج مينا هاوس_أمام مبنى التحكم الكهربائى_ الأسماعيلية", "governorate": "Ismailia", "maps_link": "https://goo.gl/maps/pXfMpiRgsFCpWccS8"}, {"name_en": "PortSaid", "name_ar": "بورسعيد", "address": "محل رقم 4/11 - مدن وتنظيم7 مساسة شياخة الشرق ويحمل رقم 2 عوائد شارع 23 يوليو-شياخة الرق -قسم الشرق", "governorate": "Port Said", "maps_link": "https://goo.gl/maps/QZDn3W1zsXrSkq8s8"}, {"name_en": "Dokki", "name_ar": "الدقي", "address": "المحل التجاري رقم 1 - عقار42 - تنظيم شارع مصدق - الدقي", "governorate": "Giza", "maps_link": "https://goo.gl/maps/7DfjxyRcmBvvxekJ9"}, {"name_en": "KafrElsheikh", "name_ar": "كفر الشيخ", "address": "محل بالدور الأرضي -عقار 10 امتداد شارع المهندسين مع تقاطع شارع ابراهيم", "governorate": "Kafr El Sheikh", "maps_link": "https://goo.gl/maps/vn93saA7DtGaZVek9"}, {"name_en": "Damanhour", "name_ar": "دمنهور", "address": "عقار 1 برج حرب -ش أحمد محرم أمام محكمة مجلس الدولة - ميدان الساعة - دمنهور", "governorate": "ElBahiera", "maps_link": "https://goo.gl/maps/BbcgFY36YnSVrHq88"}, {"name_en": "Mokattam", "name_ar": "المقطم", "address": "ش 9 رقم 21 - قطعة أرض 531", "governorate": "Cairo", "maps_link": "https://goo.gl/maps/unHDY7QpabshojtD6"}, {"name_en": "Sohag", "name_ar": "سوهاج", "address": "المحل التجاري رقم 1- عقار 2-شارع عثمان أبو زيد من شارع الجمهورية- بجوار بيت الرحمة المسيحية", "governorate": "Sohag", "maps_link": "https://goo.gl/maps/NVssS156H4z6ZwW57"}, {"name_en": "FaisalMeshaal", "name_ar": "فيصل مشعل", "address": "عقار 12 عمارات الشركة الوطنية - نهاية شارع فيصل - الجيزة", "governorate": "Giza", "maps_link": "https://goo.gl/maps/DPmxqjGXAap2qK2f6"}, {"name_en": "October", "name_ar": "اكتوبر", "address": "جمجوم مول - الحي المتميز", "governorate": "Giza", "maps_link": "https://goo.gl/maps/RFNZVKMN8cJ3E5Yy5"}, {"name_en": "Degla", "name_ar": "المعادي دجلة", "address": "عقار رقم 19 - إسكان الشرطة - مشروع مدينة الأمل - شارع 233 - المعادي - دجلة", "governorate": "Cairo", "maps_link": "https://goo.gl/maps/eK5EuPKw9gwrDBbq7"}, {"name_en": "Heliopolis", "name_ar": "هليوبوليس", "address": "عقار 6 عمارات المروة - شارع أحمد تيسير - قسم مدينة نصر", "governorate": "Cairo", "maps_link": "https://goo.gl/maps/v9eQsqVacRJRbKSp9"}, {"name_en": "GameatDewal", "name_ar": "جامعة الدول", "address": "71عمارة الكوثر - شارع جامعة الدول", "governorate": "Giza", "maps_link": "https://goo.gl/maps/zrc1V5dXf35N8iXG9"}, {"name_en": "Damietta", "name_ar": "دمياط", "address": "شارع الشيخ أصيل -منزل الكوبري -العلوي- دمياط", "governorate": "Damietta", "maps_link": "https://goo.gl/maps/ojfHhaNyafDsSzNDA"}, {"name_en": "ShebinElKom", "name_ar": "شبين الكوم", "address": "محل 4و5 شارع جمال عبد الناصر البحري - شبين الكوم - المنوفية", "governorate": "Menofia", "maps_link": "https://goo.gl/maps/pdxWXfqEsMtLJYqDA"}, {"name_en": "Benha", "name_ar": "بنها", "address": "2شارع كامل - النجدة- بنها الجديدة -القليوبية", "governorate": "Qalyubia", "maps_link": "https://goo.gl/maps/w9gpzzWSnWLWYMbU8"}, {"name_en": "AinShamsAhmedEssmat", "name_ar": "عين شمس أحمد عصمت", "address": "محل 2و3عقار 15 شارع أحمد عصمت -ناصية شارع علي حسن - عين شمس الشرقية-عين شمس-القاهرة", "governorate": "Cairo", "maps_link": "https://goo.gl/maps/D2vvmzyrH6o6DYRq8"}, {"name_en": "Batrawy", "name_ar": "البطراوي", "address": "محل 1،13 عقار 19 ش البطراوي من عباس العقاد - المنطقة الأولى - مدينة نصر", "governorate": "Cairo", "maps_link": "https://goo.gl/maps/Srow6bGDz9WA2dFa9"}, {"name_en": "AssioutGomhoria", "name_ar": "أسيوط الجمهورية", "address": "58شارع الجمهورية - بندر ثان أسيوط-- محافظة أسيوط", "governorate": "Assiut", "maps_link": "https://goo.gl/maps/fNFpReoT5sVCbcySA"}, {"name_en": "HadayekAhram", "name_ar": "حدائق الأهرام", "address": "القطعة125- المنطقة ز - حدائق الأهرام - أمام المول التجاري- الهرم - الجيزة", "governorate": "Giza", "maps_link": "https://goo.gl/maps/T3fGLAGydeimZZ187"}, {"name_en": "AssioutMhattah", "name_ar": "أسيوط المحطة", "address": "عقار 24 ش 23 يوليو - خشبة سابقا - محافظة أسيوط", "governorate": "Assiut", "maps_link": "https://goo.gl/maps/ABa68m3XBfr"}, {"name_en": "Shobrakhalafawy", "name_ar": "شبرا الخلفاوي", "address": "محل رقم 3 -عقار 261 شارع شبرا - قسم الساحل", "governorate": "Cairo", "maps_link": "https://goo.gl/maps/Qpx4Sf2mcS6co5kZA"}, {"name_en": "Faisal20", "name_ar": "فيصل العشرين", "address": "برج الياسمين -الكائن بالعقار رقم 19 - ش العشرين عبد اللطيف أبو زيد ناصية شارع الثلاثين الشهيد أحمد حمدي- بولاق الدكرور", "governorate": "Giza", "maps_link": "https://goo.gl/maps/jzpcSQdxMNwV5f7r6"}, {"name_en": "Towncenter", "name_ar": "المعادي تاون سنتر", "address": "محل 4 - تاون هاوس سنتر - شارع 151 - المعادي", "governorate": "Cairo", "maps_link": "https://goo.gl/maps/1AkJqqVof3EXspkj8"}, {"name_en": "HadayekHelwan", "name_ar": "حدائق حلوان", "address": "عقار 212 شارع خالد بن الوليد - سابقا:قطعة 212 تقسيم فريد زكي - حدائق حلوان", "governorate": "Cairo", "maps_link": "https://goo.gl/maps/pkTJ8CiBMEoLj2kS8"}, {"name_en": "Hegaz", "name_ar": "الحجاز", "address": "58شارع الحجاز - برج امون-النزهة-هليوبوليس", "governorate": "Cairo", "maps_link": "https://goo.gl/maps/uDd2eVbQ1SLNzF21A"}, {"name_en": "GizaMhattah", "name_ar": "جيزة المحطة", "address": "عقار 17 شارع عبادة بن الصامتمن شارع المحطة - محافظة الجيزة", "governorate": "Giza", "maps_link": "https://goo.gl/maps/VWVGS21iaMfVbueeA"}, {"name_en": "Mansouraaga", "name_ar": "أجا", "address": "برج لبنان شارع الجلاء - مركز أجا - محافظة الدقهلية", "governorate": "Dakahlia", "maps_link": "https://goo.gl/maps/GHhPGXZMegtx3ei1A"}, {"name_en": "Smouha", "name_ar": "سموحة", "address": "محل 3- عقار 2 شارع فوزي معاذ حاليا 40 تنظيم محمد علي سابقا والمطل على شارع فوزي معاذ - الأسكندرية", "governorate": "Alexandria", "maps_link": "https://goo.gl/maps/cBcVtgM9KLQS6HVW7"}, {"name_en": "Fayoum", "name_ar": "الفيوم", "address": "محل رقم6-الدور الأرضي- عقار 1 شارع النبوي المهندس - برج البراء - ميدان المسلة - الفيوم", "governorate": "Fayoum", "maps_link": "https://goo.gl/maps/2Rz1AN2fi4d7nDUa7"}, {"name_en": "ShobraElkhema", "name_ar": "شبرا الخيمة", "address": "شارع 15 مايو - شبرا الخيمة محافظة القليوبية", "governorate": "Qalyubia", "maps_link": "https://goo.gl/maps/nGmyL5mNEmxDrwx3A"}, {"name_en": "BeniSuef", "name_ar": "بني سويف", "address": "محل 3 - برج لاشيماء-قطعة رقم 1-بلوك ه- - شارع بورسعيد - بني سويف", "governorate": "Beni Suef", "maps_link": "https://goo.gl/maps/KXJnhDpi95qt1FAL8"}, {"name_en": "Herafeen", "name_ar": "الحرفيين", "address": "محل 1 - عقار 13 ش جمال عبد الناصر- جسر السويس- مدينة الحرفيين - قطعة 157 تقسيم جمعية السادات بالحرفيين- السلام-القاهرة", "governorate": "Cairo", "maps_link": "https://goo.gl/maps/yKxusLEs6soBRZaH6"}, {"name_en": "EzbetElNakhl", "name_ar": "عزبة النخل", "address": "محل 1 بالدور الارضي - عقار 5- ش الصحة ناصية شارع مصطفى حافظ - عزبة النخل - رقم 565 كدستر ضمن 191 كدستر بحوض الفرج رقم 38 سابقا - حاليا بحوض الفرج 57 - القاهرة", "governorate": "Cairo", "maps_link": "https://maps.google.com/?q=30.139938,31.325392"}, {"name_en": "GesrSuez", "name_ar": "جسر السويس", "address": "محل4- عقار 7عمارات الميريلاند - جسر السويس - القاهرة", "governorate": "Cairo", "maps_link": "https://goo.gl/maps/rQRbCSLjA81cSVrQ8"}, {"name_en": "MaadiNasr", "name_ar": "المعادي النصر", "address": "عقار 62 شارع النصر - القطعة 11 تقسيم الشطر الثالث - البساتين - القاهرة", "governorate": "Cairo", "maps_link": "https://goo.gl/maps/rV1gXwMR4KiQ8abJ8"}, {"name_en": "Minia", "name_ar": "المنيا", "address": "سور مبنى فندق نفرتيتي السياحي - واجهة شارع طه حسين - المنيا", "governorate": "Menia", "maps_link": "https://goo.gl/maps/KoGdH8XyDqDVuvL5A"}, {"name_en": "AlexMansheya", "name_ar": "المنشية", "address": "عقار 5 - مول ماجيستيك - ميدان عرابي - المنشية", "governorate": "Alexandria", "maps_link": "https://goo.gl/maps/jbnxvypzmx3M5xR36"}, {"name_en": "CampShezar", "name_ar": "كامب شيزار", "address": "عقار 98ط/63خ تنظيم شارع بورسعيد - كفر صقر- كامب سيزار - الأسكندرية", "governorate": "Alexandria", "maps_link": "https://goo.gl/maps/ydwRudmuwvAmEXtdA"}, {"name_en": "lebanonSquare", "name_ar": "ميدان لبنان", "address": "محل 1 الدور الأرضي- عقار 25 امتداد 26 يوليو - ميدان لبنان- قسم العجوزة - الجيزة", "governorate": "Giza", "maps_link": "https://goo.gl/maps/d6VPFiE7NMGCvrq58"}, {"name_en": "EmbabaWehda", "name_ar": "امبابة وحدة", "address": "رقم 138 شارع الوحدة - مدينة التحرير - إمبابة - الجيزة", "governorate": "Giza", "maps_link": "https://goo.gl/maps/BZkgHHz3a5AgRRdy7"}, {"name_en": "TaqaNasrCity", "name_ar": "الطاقة", "address": "قطعة 18 - بلوك 6 شارع الطاقة- مدينة نصر - القاهرة", "governorate": "Cairo", "maps_link": "https://goo.gl/maps/yGaubfwEKf6TbPsj9"}, {"name_en": "MahallaKobra", "name_ar": "المحلة الكبرى", "address": "عقار 15أ - شارع 23 يوليو - بجوار بنك الأسكندرية - شارع البحر سابقا - قسم أول المحلة الكبرى- الغربية", "governorate": "Gharbia", "maps_link": "https://g.page/fawry-plus-elmahalla?share"}, {"name_en": "SafirSquare", "name_ar": "ميدان سفير", "address": "محل 2 -الدور الأرضي-عقار 54 شارع عثمان بن عفان- مصر الجديدة", "governorate": "Cairo", "maps_link": "https://goo.gl/maps/U4cACcpyiJaxMUtv9"}, {"name_en": "5Settlement", "name_ar": "التجمع الخامس", "address": "مول الأنوار التجاري - الدور الأرضي-قطعة أرض 101 بالقطاع الأول - التجمع الخامس - القاهرة", "governorate": "Cairo", "maps_link": "https://goo.gl/maps/egfm5FP17LPJx9d99"}, {"name_en": "Warraq", "name_ar": "الوراق", "address": "عقار 1 شارع سعد اللبان -برج المغربي- من ش كورنيش النيل - وراق الحضر- الوراق- الجيزة", "governorate": "Giza", "maps_link": "https://goo.gl/maps/XF8C1HkBn2WxGrze6"}, {"name_en": "10Ramadan", "name_ar": "العاشر من رمضان", "address": "الدور الأرضي - مركز سينكو - قطعة 32 مركز المدينة الرئيسي- الشرقية", "governorate": "Sharqia", "maps_link": "https://goo.gl/maps/ff3FggYPGtbpYTwg8"}, {"name_en": "Hay10", "name_ar": "الحي العاشر", "address": "6أبراج صفوة الميثاق - قطعة 4 الحي العاشر - مدينة نصر(أ،ب)", "governorate": "Cairo", "maps_link": "https://goo.gl/maps/63SxZvnfs51MQ3UT9"}, {"name_en": "Downtown", "name_ar": "وسط البلد", "address": "15أ شارع شريف- وسط البلد - القاهرة", "governorate": "Cairo", "maps_link": "https://goo.gl/maps/CWzcohn2V7Tx9mMh7"}, {"name_en": "AlexAgamy", "name_ar": "العجمي", "address": "ش الأسكندرية -مطروح بجوار كازينو ويدوس الهانوفيل - قسم الدخيلة - الأسكندرية", "governorate": "Alexandria", "maps_link": "https://goo.gl/maps/aijkuCBkkGvevbrk6"}, {"name_en": "Hosary", "name_ar": "الحصري", "address": "الحي الثاني - مجاورة أولى قطعة 40 -الجيزة", "governorate": "Giza", "maps_link": "https://goo.gl/maps/gxG6u2oZ6Js2MYSt9"}, {"name_en": "DreamsMall", "name_ar": "دريمز مول", "address": "محل رقم 21 الدور الأرضي - قطعة 56-57-58 - مول دريمز التجاري - التجمع الخامس", "governorate": "Cairo", "maps_link": "https://goo.gl/maps/x268jKpHtNJk4u2A9"}, {"name_en": "Belbeis", "name_ar": "بلبيس", "address": "المحل التجاري رقم (3) بالدور الأرضي – بالعقار رقم (44) شارع بورسعيد – بدر بلبيس – محافظة الشرقية", "governorate": "Sharqia", "maps_link": "https://goo.gl/maps/eJSy3itZJ2az1xpM6"}, {"name_en": "Metghamr", "name_ar": "ميت غمر", "address": "عمارة 66 - شارع بورسعيد – بندر ميت غمر - محافظة الدقهلية", "governorate": "Dakahlia", "maps_link": "https://goo.gl/maps/EAvUy9ba4eLbA4WFA"}, {"name_en": "Desouk", "name_ar": "دسوق", "address": "مبنى 82 حي مكة - بندر دسوق - كفر الشيخ", "governorate": "Kafr El Sheikh", "maps_link": "https://goo.gl/maps/zfqYBntyYxqUhx667"}, {"name_en": "Belqas", "name_ar": "بلقاس", "address": "بالعقار رقم (156) شارع الثوره – مركز بلقاس- منصورة - محافظة الدقهلية", "governorate": "Dakahlia", "maps_link": "https://goo.gl/maps/cFXUoRVHvuk1RftB9"}, {"name_en": "Nahda", "name_ar": "النهضة", "address": "المحل التجارى رقم (1) بالدور الأرضي – بالعقارالمطل على شارع العبور – مساكن القاهرة 1500 – بلوك 2 – مدخل 2 – شقة 2 – مدينة النهضة – محافظة القاهرة", "governorate": "Cairo", "maps_link": "https://goo.gl/maps/xAbRXRngkZwRga8t7"}, {"name_en": "Banimazar", "name_ar": "بني مزار", "address": "بالعقار الكائن بشارع بورسعيد – برج الفيصل – بجوار عمارة الضرائب العقارية – بني مزار - محافظة المنيا", "governorate": "Menia", "maps_link": "https://goo.gl/maps/acBecvjToGcojc6W8"}, {"name_en": "DarElsalam", "name_ar": "دار السلام", "address": "عمارة 183 شارع أحمد زكي - البساتين - القاهرة", "governorate": "Cairo", "maps_link": "https://goo.gl/maps/fWdNsbXMdogWbwZm6"}, {"name_en": "Alexseyouf", "name_ar": "السيوف", "address": "المحل التجارى رقم (9) بالدور الأرضي – عمارة رقم (51) شارع جميله بوحريد (برج العملاق) – السيوف -الأسكندرية", "governorate": "Alexandria", "maps_link": "https://goo.gl/maps/BBLYGuW5M7ThiWKj8"}, {"name_en": "Hurghada", "name_ar": "الغردقة", "address": "محل رقم 2 - عقار رقم 78س - شارع حسن أبو العباس - الغردقة", "governorate": "Red Sea", "maps_link": "https://goo.gl/maps/JqNXaniVrM8TpD6v6"}, {"name_en": "KafrElDawar", "name_ar": "كفر الدوار", "address": "برج الرضا - شارع المحكمة - منطقة الادكاوي- مدينة كفر الدوار", "governorate": "ElBahiera", "maps_link": "https://goo.gl/maps/Jknyee51C4EMCih19"}, {"name_en": "Mostorod", "name_ar": "مسطرد", "address": "محل 21 من محلات الجيش - طريق ترعة الإسماعيليه D88مسطرد", "governorate": "Qalyubia", "maps_link": "https://goo.gl/maps/SGn3MrLFznecXivCA"}, {"name_en": "Hawamdia", "name_ar": "الحوامدية", "address": "المحل التجاري رقم 1 والكائن بالدور الارضي شارع سعد زغلول ناصية شارع الاندلس _ علي بعد 200 متر من نزلة كوبري الحوامدية _ الجيزة", "governorate": "Giza", "maps_link": "https://goo.gl/maps/Rjs6aWozzhoCktCA7"}, {"name_en": "AssioutManqabad", "name_ar": "منقباد", "address": "المحليين التجاريين رقمى 1 و 2 بمحلات الجيش بقيادة المنطقه العسكريه الجنوبيه - بجوار مول روكيت - مدينة منقباد - محافظة أسيوط", "governorate": "Assiut", "maps_link": "https://goo.gl/maps/aCg7RyX8NjZk7jdZA"}, {"name_en": "laylatElQadr", "name_ar": "ليلة القدر", "address": "المحلين التجاريين رقم (3) – الكائن بالعمارة رقم (26) المجاورة الأولي – الحي الثاني عشر - ليلة القدر – 6 أكتوبر - محافظة الجيزة - بجوار قهوة السوهاجى", "governorate": "Giza", "maps_link": "https://goo.gl/maps/cCUc9Xcsxzs8t5Yk9"}, {"name_en": "Bashtail", "name_ar": "بشتيل", "address": "المحل التجاري رقم 2 الأوسط بين محليين جزارة ومطعم عاشور – بالعقار (1) طريق بشتيل = الحفرية مع شارع 6 أكتوبر – بشتيل – أوسيم – محافظة الجيزة", "governorate": "Giza", "maps_link": "https://goo.gl/maps/DNruCSBGwxC2iQcP8"}, {"name_en": "Luxor", "name_ar": "الأقصر", "address": "المحل التجاري رقم 3 والكائن بالعقار رقم 2 – شارع المدينة المنورة – مركز العوامية – بندر الأقصر – محافظة الأقصر", "governorate": "Luxor", "maps_link": "https://goo.gl/maps/bycPrPGyt6pGnYJF9"}, {"name_en": "Qena", "name_ar": "قنا", "address": "المحل التجاري رقم (1) – والكائن بالعقار في شارع الجميل مع شارع الأقصر أمام بنزايون – بجوار فندق الياسمين – ميدان الساعة – مدينة قنا – محافظة قنا", "governorate": "Qena", "maps_link": "https://goo.gl/maps/JMvw2qz4S4DjcNEk9"}, {"name_en": "Maasara", "name_ar": "المعصرة", "address": "الأوتوستراد - مشروع إسكان وادى حوف - محل رقم 1 من الوحده واحد - عماره 114", "governorate": "Cairo", "maps_link": "https://goo.gl/maps/3adGSC85mo1DDego8"}, {"name_en": "Manzalla", "name_ar": "المنزلة", "address": "المحل التجاري رقم (1) شارع عرابي – ميدان الجرايحي – مدينة المنزلة – محافظة الدقهلية.", "governorate": "Dakahlia", "maps_link": "https://goo.gl/maps/SuriDRdo9jXhPK8q7"}, {"name_en": "KazyonAyaat", "name_ar": "كازيون العياط", "address": "شارع محمد فؤاد ابو هميلة - بجوار معرض النساجون الشرقيون الحاج دسوقي", "governorate": "Giza", "maps_link": "https://goo.gl/maps/5oQjhqWFXrFU8Eav8"}, {"name_en": "Kazyonabokabeer", "name_ar": "كازيون أبو كبير", "address": "شارع عبد العزيز علي بجوارمزلقان متولي سعد-امام ورشه وهدان للكراسى - ابو كبير -شرقيه", "governorate": "Sharqia", "maps_link": "https://goo.gl/maps/p9PR9sey7j9JgFUH9"}, {"name_en": "KazyonAbohammad", "name_ar": "كازيون أبو حماد", "address": "شارع التحرير - منظقة المغازى - مدينة أبو حماد - الشرقية", "governorate": "Sharqia", "maps_link": "https://goo.gl/maps/G6vS45edmE835BTJA"}, {"name_en": "KazyonKafrSakr", "name_ar": "كازيون كفر صقر", "address": "شارع احمد عرابي منطقة السلخانه حي السلام مدينة كفر صقر محافظة الشرقيه", "governorate": "Sharqia", "maps_link": "https://goo.gl/maps/oiWfwfDztM6JzxyS6"}, {"name_en": "KazyonKowmHamada", "name_ar": "كازيون كوم حمادة", "address": "2شارع عرابـــــــــي - كــوم حمادة – محافظة البحيرة", "governorate": "ElBahiera", "maps_link": "https://goo.gl/maps/fcpzksV1ee5XkcZc6"}, {"name_en": "KazyonItayAlBaroud", "name_ar": "كازيون ايتاي البارود", "address": "برج ابو المكارم - ش جمال عبد الناصر - اول نزله ايتاى البارود - محافظة البحيرة", "governorate": "ElBahiera", "maps_link": "https://goo.gl/maps/BJY62AKo3Db9KPnf8"}, {"name_en": "KazyonShubrakhit", "name_ar": "كازيون شبراخيت", "address": "شارع صــــلاح ســـالم - مدينة شبـــرا خيــت - محافظة البحيرة", "governorate": "ElBahiera", "maps_link": "https://goo.gl/maps/Xaoo2zaiWKGKgX6z8"}, {"name_en": "KazyonDikirnis", "name_ar": "كازيون دكرنس", "address": "3شارع عبد المنعم رياض، أمام نادى دكرنس، أسفل .جمعية رعاية مرضى الكبد، دكرنس، الدقهلية", "governorate": "Dakahlia", "maps_link": "https://goo.gl/maps/r3PvXvQW37SWX5pj8"}, {"name_en": "Edfu", "name_ar": "ادفو", "address": "المحل التجاري رقم (1) والكائن بالعقار رقم (61) شارع مجلس المدينة - مركز إدفو - محافظة أسوان", "governorate": "Aswan", "maps_link": "https://goo.gl/maps/J3umC2UTv8h9x5if8"}, {"name_en": "Faqous", "name_ar": "فقوس", "address": "المحل التجاري رقم (3) والكائن بالعقار رقم (5) الحرايري مول - بشارع ترعة المنيا - بندر فاقوس - محافظة الشرقية", "governorate": "Sharqia", "maps_link": "https://goo.gl/maps/az5xfuA1L8Es2xD28"}, {"name_en": "Hussainya", "name_ar": "الحسينية", "address": "المحل التجاري رقم (3) والكائن بشارع عبد المنعم رياض (شارع المركز) - بندر الحسينية - محافظة الشرقية.", "governorate": "Sharqia", "maps_link": "https://goo.gl/maps/jRdtShR7jXWwAwyV7"}, {"name_en": "KazyonAbozabal", "name_ar": "كازيون أبو زعبل", "address": "شارع حوض النجيله غرب ابو زعبل- الخانكة- المجيرة- محافظة القليوبية", "governorate": "Qalyubia", "maps_link": "https://goo.gl/maps/2M9KBX3rGacXsxTy8"}, {"name_en": "KazyonSherbin", "name_ar": "كازيون شربين", "address": "شارع جواد حسني بجوار قسم الشرطة مدينة شربين محافظة الدقهليه", "governorate": "Dakahlia", "maps_link": "https://goo.gl/maps/V9fhqaWqQqLUaPMM9"}, {"name_en": "KazyonAlsanta", "name_ar": "كازيون السنطة", "address": "شارع الجمهورية مدينة السنطة الغربيه", "governorate": "Gharbia", "maps_link": "https://goo.gl/maps/mNgg6Z84SjWPnw2y6"}, {"name_en": "KazyonBasyoun", "name_ar": "كازيون بسيون", "address": "شارع المحطة الجديدة - مدينة بسيون - الغربية", "governorate": "Gharbia", "maps_link": "https://goo.gl/maps/44ekYFcBtAdA2oNv9"}, {"name_en": "KazyonKafrElzayat", "name_ar": "كازيون كفر الزيات", "address": "شارع الجبانة البحرى - مدينة كفر الزيات - الغربية", "governorate": "Gharbia", "maps_link": "https://goo.gl/maps/8vuLffhsp5CEGoJP6"}, {"name_en": "KazyonKarmous", "name_ar": "كازيون كرموز", "address": "98 برج المدينة المنورة - شارع قنال المحمودية - أمام كوبري كرموز أسفل البروج للمفروشات وبجوار شركة رنين - محافظة الأسكندرية", "governorate": "Alexandria", "maps_link": "https://goo.gl/maps/ojwvZM1p2HH16bms5"}, {"name_en": "MetSalsil", "name_ar": "ميت سلسيل", "address": "المحل التجاري رقم (1) والكائن بشارع ميت سلسيل - بجوار مكتب ميت سلسيل ومقابل محكمة ميت سلسيل – محافظة الدقهلية", "governorate": "Dakahlia", "maps_link": "https://goo.gl/maps/ksg8V3ftDXWz93BA6"}, {"name_en": "Aswan", "name_ar": "أسوان", "address": "المحل التجاري رقم (1) بالعقار رقم (1) – شارع شرق البندر – عمارة أبو عرب - أمام سوبر ماركت الراية – أول أسوان – محافظة أسوان", "governorate": "Aswan", "maps_link": "https://goo.gl/maps/Tfe6xXzaT2PHEyrr5"}, {"name_en": "AlexAmria", "name_ar": "العامرية", "address": "المحل التجاري رقم (2) – الكائن بإمتداد شارع مسجد الشرقاوي أمام القسم متفرع من الصحراوي وامام قسم أول العامرية – وبجوار أورنج بوتيك – قسم العامرية – محافظة الأسكندرية", "governorate": "Alexandria", "maps_link": "https://goo.gl/maps/Nm2VinZWN57yhZEF7"}, {"name_en": "Ashmoun", "name_ar": "أشمون", "address": "المحل التجاري رقم (1) – الكائن بالدور الأرضي والميزان الخاص به بشارع محمد محسن حمد أمام مسجد العماري – مدينة أشمون – محافظة المنوفية.", "governorate": "Menofia", "maps_link": "https://goo.gl/maps/wAfyMCQg8zNiHhBH8"}, {"name_en": "AssioutAbotig", "name_ar": "أبو تيج", "address": "المحل التجاري رقم (2) على يمين المدخل – الكائن بشارع الجلاء – مدينة أبو تيج – محافظة أسيوط", "governorate": "Assiut", "maps_link": "https://goo.gl/maps/vsEnCPBPxGtRxDnV8"}, {"name_en": "AssuiotsahelSalim", "name_ar": "ساحل سليم", "address": "المحل التجاري رقم (2) الأوسط المجاور للبنك الأهلي – الكائن بشارع محمد محمود باشا من شارع العوامه من شارع العابد السريع – مركز ساحل سليم – محافظة أسيوط", "governorate": "Assiut", "maps_link": "https://goo.gl/maps/2VCALELSAdwCBzmN8"}, {"name_en": "AssioutAbnoub", "name_ar": "أبنوب", "address": "المحل التجاري رقم (2) علي يسار مدخل – الكائن بشارع بورسعيد – مدينة أبنوب – محافظة أسيوط.", "governorate": "Assiut", "maps_link": "https://goo.gl/maps/YBJjHXA4YoqvPxiFA"}, {"name_en": "SadatCity", "name_ar": "مدينة السادات", "address": "المحل التجاري رقم (29) بالدور الأرضي خارجي وكذا البدروم رقم (29) أسفل المحل بجوار حديقة التراث بالمحور المركزي (مول الزهور ) - جهاز تنمية مدينة السادات - محافظة المنوفية.", "governorate": "Menofia", "maps_link": "https://goo.gl/maps/MXFqC4ySCNxnJrAk8"}, {"name_en": "Samalout", "name_ar": "سمالوط", "address": "المحل التجاري رقم (1) واجهة بحرية - والكائن بالعقار - رقم (51) شارع الجمهورية - مركز سمالوط - محافظة المنيا", "governorate": "Menia", "maps_link": "https://goo.gl/maps/7pDBfNu5bsrGWTfCA"}, {"name_en": "DyarbNegm", "name_ar": "ديرب نجم", "address": "االمحل التجاري بالدور الأرضي بشارع أحمد حلمي - مع شارع عزام - عزبة عمران - ديرب نجم - مدينة ديرب نجم - محافظة الشرقية", "governorate": "Sharqia", "maps_link": "https://goo.gl/maps/SqWu5jdKq8gSM3tv7"}, {"name_en": "AssioutQousaya", "name_ar": "القوصية", "address": "المحل التجاري بالدور الأرضي بشارع الجلاء - مركز القوصية - محافظة أسيوط", "governorate": "Assiut", "maps_link": "https://goo.gl/maps/MAkNqvLaVCdr7gxEA"}, {"name_en": "SohagTahta", "name_ar": "طهطا", "address": "المحل التجاري رقم (2) يسار العقار بالدور الأرضي على واجهة شارع صلاح سالم بجوار شركة مياه الشرب - طهطا - محافظة سوهاج", "governorate": "Sohag", "maps_link": "https://goo.gl/maps/Ro8UE1TV4dKJCrU77"}, {"name_en": "MiniaAbohelal", "name_ar": "أبو هلال", "address": "المحل التجاري رقم (1) بالدور الأرضي بالعقار رقم (1) شارع الحرية ناصية شارع التنظيم والأدارة أبو هلال - بندر المنيا - محافظة المنيا.", "governorate": "Menia", "maps_link": "https://goo.gl/maps/kLTwTo3MuXtGKEuF7"}, {"name_en": "Menouf", "name_ar": "منوف", "address": "المحل التجاري رقم (1) بالدور الأرضي بالعقار رقم (4) شارع الروضه مع شارع الزهار - منوف - محافظة المنوفية", "governorate": "Menofia", "maps_link": "https://goo.gl/maps/DAQE66dGAzUs2bbm8"}, {"name_en": "IsmailiaAlkantara", "name_ar": "القنطرة", "address": "المحل التجاري رقم بالدور الأرضي بالمبنى الإداري الكائن بشارع المعاهدة شريحة ج - القنطرة غرب - محافظة الإسماعيلية", "governorate": "Ismailia", "maps_link": "https://goo.gl/maps/LFdhiPQsvgWM7SSv6"}, {"name_en": "Senbellawein", "name_ar": "السنبلاوين", "address": "المحل التجاري رقم (4) بالعقار الواقع على شارع صبري أبو علم مع شارع النزهة بجوار الأهلي للصرافة - مول الغرباوي للملابس- مدينة السنبلاوين - محافظة الدقهلية", "governorate": "Dakahlia", "maps_link": "https://goo.gl/maps/VBxSYgLow2bGNXX88"}, {"name_en": "benisuefAhnasia", "name_ar": "إهناسيا", "address": "المحل التجاري رقم (2) بالعقار رقم (14) بشارع الجمهورية غرب ترعة السلطان - بندر إهناسيا المدينة - محافظة بني سويف", "governorate": "Beni Suef", "maps_link": "https://goo.gl/maps/LYzXvBwDGCCesRCF7"}, {"name_en": "BenisuefElWasta", "name_ar": "الواسطى", "address": "المحل التجاري رقم (3) بالدور الأرضي يطل على شارع أحمد عرابي من الناحية الشرقية - ببرج السلام والكائن بشارع المركز مع شارع أحمد عرابي - بجوار فودافون - مركز الواسطى - محافظة بني سويف", "governorate": "Beni Suef", "maps_link": "https://goo.gl/maps/Q3fe9hqFUScdxD8s5"}, {"name_en": "BenisuefElFashn", "name_ar": "الفشن", "address": "المحل التجاري رقم (1) بالدور الأرضي بشارع الجيش مع شارع المحكمة - مركز الفشن - محافظة بني سويف", "governorate": "Beni Suef", "maps_link": "https://goo.gl/maps/ofcAqy1ZisJ35TeU8"}, {"name_en": "Maghagha", "name_ar": "مغاغة", "address": "المحل التجاري الكائن يمين مدخل العقار بالدور الأرضي شارع السلام - ميدان الحمامة - مدينة مغاغة - محافظة المنيا", "governorate": "Menia", "maps_link": "https://goo.gl/maps/GHTunKdQdws1pnZ96"}, {"name_en": "KafrElsheikhQuellen", "name_ar": "قلين", "address": "المحل التجاري رقم (1) بالدور الأرضي أسفل برج رميح - بشارع جمال عبد الناصر مع شارع الموقف - مدينة قلين - محافظة كفر الشيخ", "governorate": "Kafr El Sheikh", "maps_link": "https://goo.gl/maps/thCZte92AE9Hxs1YA"}, {"name_en": "DamiettaKafrSaad", "name_ar": "كفر سعد", "address": "المحل التجاري رقم (1) بالعمارة رقم (5) بمشروع الهيئة العامة لتعاونيات البناء والإسكان - شارع البوستة الجديدة - كفر سعد - محافظة دمياط", "governorate": "Damietta", "maps_link": "https://goo.gl/maps/6sS61Uxe49bRLT486"}, {"name_en": "FayoumTamiya", "name_ar": "طامية", "address": "المحل التجاري الكائن بالدور الأرضي بالعمارة رقم (56) بشارع 23 يوليو - بندر طامية - محافظة الفيوم", "governorate": "Fayoum", "maps_link": "https://goo.gl/maps/KyzNR3RVEhfAaSDW9"}, {"name_en": "Matrouh", "name_ar": "مرسى مطروح", "address": "المحل التجاري الكائن رقم (5) الكائن بالدور الأرضي - شارع علم الروم - برج اللوتس - بجوار مسجد الفتح - مدينة مطروح - محافظة مطروح", "governorate": "Marsa Matrouh", "maps_link": "https://goo.gl/maps/zwiACm9XUS486vUx6"}, {"name_en": "AssioutDayrout", "name_ar": "ديروط", "address": "المحل التجاري الكائن رقم (1) بالدور الأرضي - شمال العقار بشارع الجمهورية - مدينة ديروط - محافظة أسيوط", "governorate": "Assiut", "maps_link": "https://goo.gl/maps/6c5hEnN7xTRcMurK9"}, {"name_en": "QanaterKhayriyah", "name_ar": "القناطر الخيرية", "address": "المحل التجاري رقم (1) الكائن بالدور الأرضي مدخل (2) بلوك (68) - التقسيم السياحي - مدينة القناطر الخيرية - محافظة القليوبية", "governorate": "Qalyubia", "maps_link": "https://goo.gl/maps/9kGki56oXcir1ecw8"}, {"name_en": "SohagGerga", "name_ar": "جرجا", "address": "المحل ابتجاري رقم (1) بالدور الأرضي من الناحية القبلية ببرج الحرية - شارع الحرية قبلي - بندر جرجا - محافظة سوهاج", "governorate": "Sohag", "maps_link": "https://goo.gl/maps/TL74EvU4KT2p6URcA"}, {"name_en": "CityStaresBooth1", "name_ar": "سيتي ستارز مول 1", "address": "سيتي ستار شارع محمد الكيلاني مدخل رقم 5", "governorate": "Cairo", "maps_link": "https://goo.gl/maps/sFyYayyUfi3gXMC56"}, {"name_en": "CityStaresBooth2", "name_ar": "سيتي ستارز مول 2", "address": "سيتي ستار شارع محمد الكيلاني مدخل رقم 5", "governorate": "Cairo", "maps_link": "https://goo.gl/maps/sFyYayyUfi3gXMC56"}, {"name_en": "HelwanAtlas", "name_ar": "أطلس", "address": "المحل التجاري رقم (1) بالدور الأرضي الجهة الغربية بلوك (12) قطعة (65) مجاوره (2) – المشروع الأمريكي – حلوان – بجوار أورانج – محافظة القاهرة.", "governorate": "Cairo", "maps_link": "https://goo.gl/maps/ZqdNTDNCsMK4rQsK8"}, {"name_en": "ObourCity", "name_ar": "مدينة العبور", "address": "المحل التجاري رقم(21) بالدور الأرضي بمشروع الياسمين سنتر (ج) الكائن بمركز خدمات إسكان مبارك للشباب – مدينة العبور – محافظة القليوبية.", "governorate": "Qalyubia", "maps_link": "https://goo.gl/maps/6q5UJt4hoFfvh2xa6"}, {"name_en": "ShebinElQanater", "name_ar": "شبين القناطر", "address": "المحل التجاري (4) بالدور الأرضي بشارع حسين رشدي - مدينة شبين القناطر -محافظة القليوبية. أمام فرع فودافون.", "governorate": "Qalyubia", "maps_link": "https://goo.gl/maps/aNJnrchio755SxPZ7"}, {"name_en": "DelingatBehara", "name_ar": "الدلنجات", "address": "المحل التجاري رقم(3) بالدور الأرضي بشارع الجمهورية وشارع فرعي - عزبة الأقرع - بندر الدلنجات - محافظة البحيرة.", "governorate": "ElBahiera", "maps_link": "https://goo.gl/maps/DfB6H1VCqtCD7Ven6"}, {"name_en": "AlLabeniHaram", "name_ar": "هرم اللبيني", "address": "المحل التجاري رقم(5) بالدور الأرضي بالعقار المقام على قطعة الأرض بحوض البوهات رقم (1) ضمن القطعة 288 من 50 بشارع مصرف اللبيني - نزلة البطران - الهرم - محافظة الجيزة.", "governorate": "Giza", "maps_link": "https://goo.gl/maps/nKhpzWY9CPvsBA6L9"}, {"name_en": "Badrashin", "name_ar": "البدرشين", "address": "المحل التجاري رقم (1) بالدور الأرضي - بشارع النيل السعيد - ناصية شارع البحراوي - مدينة البدرشين - محافظة الجيزة", "governorate": "Giza", "maps_link": "https://goo.gl/maps/3zHVrSS4YTD8rYh79"}, {"name_en": "Qalyoub", "name_ar": "قبليوب", "address": "المحل التجاري رقم (1) بالدور الأرضي من العقار (101) شارع العاشر من رمضان - قسم قليوب - محافظة القليوبية .", "governorate": "Qalyubia", "maps_link": "https://goo.gl/maps/tGtK5hUu5ABYZm3YA"}, {"name_en": "ZagazigElGalaa", "name_ar": "الزقازيق الجلاء", "address": "المحل التجاري رقم (6) بالدور الأرضي يمين مدخل المول بالعقار رقم (9) - بشارع الجلاء - قسم النظام - الزقازيق - محافظة الشرقية – بجوار قطونيل وماء الذهب للعطور - مشهور ببرج اللؤلؤة", "governorate": "Sharqia", "maps_link": "https://goo.gl/maps/YViz1Xz1rNPVMgWX7"}, {"name_en": "AboHommos", "name_ar": "أبو حمص", "address": "المحل التجاري رقم (3) بالدور الأرضي بشارع محمد عامر جاب الله والمقامة على القطعة رقم 23 مجموعة (ب) تقسيم زهراء أبو حمص - محافظة البحيرة", "governorate": "ElBahiera", "maps_link": "https://goo.gl/maps/BHADznmy8qHzWf7C9"}, {"name_en": "ElSharouk", "name_ar": "مدينة الشروق", "address": "المحل التجاري رقم (10) الكائن بالدور الأول علوي – المبنى المقام على قطعة أرض رقم 2,3 المجاورة السادسة – مركز خدمات الحي السادس شرق – ماربيلا مول - مدينة الشروق – محافظة القاهرة", "governorate": "Cairo", "maps_link": "https://goo.gl/maps/NuAioigdaqVvEyS1A"}, {"name_en": "GizaElsaff", "name_ar": "الصف", "address": "المحل التجاري رقم (3) بالدور الأرضي بواجهة على شارع الجمهورية بالعقار رقم 196 - القائم بالقطعة رقم 506 من 481 حوض الزارة نمرة 2 شارع الجمهورية طريق 21 السريع - الصف - مركز الصف - محافظة الجيزة", "governorate": "Giza", "maps_link": "https://goo.gl/maps/w875Pe2NjzWsWCCVA"}, {"name_en": "GizaOsim", "name_ar": "أوسيم", "address": "المحل التجاري رقم (1) بالدور الأرضي بالعقار الكائن شارع الخليفة المأمون - أوسيم - محافظة الجيزة", "governorate": "Giza", "maps_link": "https://goo.gl/maps/BUAZX589tWcS1zTQ8"}, {"name_en": "ElwadiElGadid", "name_ar": "الوادي الجديد", "address": "المحل التجاري رقم (2) بالدور الأرضي والعلوي بشارع النبوي المهندس - مدينة الخارجة – محافظة الوادي الجديد", "governorate": "El Wady El Gadid", "maps_link": "https://goo.gl/maps/DoqWNF6SkNFWG93m6"}, {"name_en": "AssioutManfalout", "name_ar": "منفلوط", "address": "المحل التجاري رقم (1) يسار مدخل العقار بالدور الأرضي شارع جناين أيوب - بمركز منفلوط – محافظة أسيوط", "governorate": "Assiut", "maps_link": "https://goo.gl/maps/XwBBVBsiDEYfJn5x9"}, {"name_en": "ElBagour", "name_ar": "الباجور", "address": "المحل التجاري رقم (1) بالدور الأرضي بالعقار على شارع الجيش - حوض الكبير الغربي 24 بالقطعة 333 من 128 - بندر الباجور - محافظة المنوفية", "governorate": "Menofia", "maps_link": "https://goo.gl/maps/ApxMzAXiMQnJQaDM9"}, {"name_en": "Quesna", "name_ar": "قويسنا", "address": "المحل التجاري رقم (1) بالدور الأرضي بالعقار الذي يقع على شارعي العهد الجديد وغرب الليثي ( سابقاً ) وحالياً حارة غرب الليثي مع أنور السادات - بندر قويسنا - محافظة المنوفية", "governorate": "Menofia", "maps_link": "https://goo.gl/maps/8ZJ1UECrRDwEXLVv6"}, {"name_en": "MiniaMatay", "name_ar": "مطاي", "address": "المحل التجاري رقم (1) بالدور الأرضي - بشارع الثورة - أول مطاي - محافظة المنيا – قريب من فرع فودافون مطاي المنيا", "governorate": "Menia", "maps_link": "https://goo.gl/maps/h2kKStUJabsCp3vj7"}, {"name_en": "Elkhosos", "name_ar": "الخصوص", "address": "المحل التجاري رقم (1) بالدور الأرضي -أقصى يسار العقار الكائن شارع الخصوص العمومي - الخصوص - مركز الخانكة – بجوار فودافون ودايس محافظة القليوبية", "governorate": "Qalyubia", "maps_link": "https://goo.gl/maps/yzHn7PHERpvCW8y79"}, {"name_en": "MiniaAboQrqas", "name_ar": "أبو قرقاص", "address": "المحل التجاري رقم (4) بالدور الأرضي -ببرج النور - شارع السوق - متفرع من شارع الجمهورية- بندر الفكرية - مركز أبو قرقاص – قريب من فروع فوادفون وأتصالات محافظة المنيا", "governorate": "Menia", "maps_link": "https://goo.gl/maps/VC25LeUekANb7kc36"}, {"name_en": "BaniSwifNasserCity", "name_ar": "مركز ناصر", "address": "المحل التجاري رقم (1) بالدور الأرضي - بالعقار الكائن بشارع جمال عبد الناصر مع ناصية حارة بطليموس - بندر ناصر- مقابل مكتب البريد وبالقرب من فرع فودافون وأورانج -محافظة بني سويف", "governorate": "Beni Suef", "maps_link": "https://goo.gl/maps/m1eaEZTaLbanxLqN6"}, {"name_en": "Edko", "name_ar": "ادكو", "address": "المحل التجاري رقم (1) بالدور الأرضي - على واجهة شارع صلاح سالم - بجوار مسجد نور المصطفى - الملاحقة - الشرقية - أدكو - قريب من فوادفون وأرانج محافظة البحيرة", "governorate": "ElBahiera", "maps_link": "https://goo.gl/maps/h8oaGzx73HD8oEst9"}, {"name_en": "GizaAtfeh", "name_ar": "أطفيح", "address": "المحل التجاري رقم (1) بالدور الأرضي بالعقار بشارع عمر بن الخطاب بشارع أطفيح الأوسط بجوار أورانج - مدينة أطفيح - محافظة الجيزة", "governorate": "Giza", "maps_link": "https://goo.gl/maps/j99uE4MMbFJtjnVX9"}, {"name_en": "BeniSuefBaba", "name_ar": "ببا", "address": "المحل التجاري رقم (2) بالدور الأرضي -شارع المستشفى الأميري - مركز ببا - محافظة بني سويف", "governorate": "Beni Suef", "maps_link": "https://goo.gl/maps/mSnkpdi6fRZ8Momj8"}, {"name_en": "BeniSuefSamusta", "name_ar": "سمسطة", "address": "المحل التجاري رقم (1) بالدور الأرضي بشارع بورسعيد - قريب جدا من بنك القاهرة وعلى نفس الصف الذي يقع فيه مكتب البريد بمركز سمسطا - محافظة بني سويف", "governorate": "Beni Suef", "maps_link": "https://goo.gl/maps/5gZkjGF9NuwyqrH6A"}, {"name_en": "AboElMatamir", "name_ar": "أبو المطامير", "address": "المحل التجاري بالدور الأرضي بالعقار الكائن بشارع الأندلس – بجوار قطونيل وبالقرب من فرع أورانج وإتصالات وبنفس الشارع فرع أمان وبنك مصر – أبو المطامير- محافظة البحيرة", "governorate": "ElBahiera", "maps_link": "https://goo.gl/maps/z3nEmMBfvpKzvYQV7"}, {"name_en": "Mahamoudia", "name_ar": "المحمودية", "address": "المحل التجاري رقم (2) بالدور الأرضي بشارع الرشيدية - المنشية (أ) - بجوار فوادفون - المحمودية - محافظة البحيرة", "governorate": "ElBahiera", "maps_link": "https://goo.gl/maps/cBqdrST5jXqQyk7M6"}, {"name_en": "FayoumIBsheway", "name_ar": "ابشواي", "address": "المحل التجاري رقم (1) بالدور الأرضي بالعقار الكائن بشارع شرق السكة الحديد – أمام البنك الأهلي وقريب وعلى نفس الصف فودافون وإتصالات - بندر إبشواي - محافظة الفيوم", "governorate": "Fayoum", "maps_link": "https://goo.gl/maps/mpQNAXdKBhCb6c1s9"}, {"name_en": "TantaStadium", "name_ar": "طنطا الاستاد", "address": "المحل التجاري رقم (5) بالدور الأرضي بالعمارة رقم (7) العمارت الأستثمارية - إمتداد شارع الجيش – قريب جدا من مستشفي ابن سينا التخصصي ومن مقر الإستاد - مدينة طنطا - محافظة الغربية", "governorate": "Gharbia", "maps_link": "https://goo.gl/maps/7ZCysNHjUb7QWyEfA"}, {"name_en": "AlexElnakheel", "name_ar": "النخيل", "address": "المحل التجاري رقم (5) بالدور الأرضي - بالعقار رقم (1032) بالكيلو 19 بأبويوسف - بجوار بنزينة موبيل – قريب من شركات الأتصالات فودافون, أورانج, إتصالات, WE, العامرية - محافظة الأسكندرية.", "governorate": "Alexandria", "maps_link": "https://goo.gl/maps/6nxtE3LnBGJvQSAd8"}, {"name_en": "Badr", "name_ar": "مركز بدر", "address": "المحل التجاري رقم (1) بالدور الأرضي - بالعقار الكائن على قطعة الأرض رقم (90) شارع المدارس - أول شارع الثلاثيني – بجوار فودافون - مركز بدر - محافظة البحيرة.", "governorate": "ElBahiera", "maps_link": "https://goo.gl/maps/638Jp5j6mms5yAgNA"}, {"name_en": "AlsharqiaHahya", "name_ar": "ههيا", "address": "المحل التجاري رقم (2) والكائن بالدور الأرضي ببرج المرحوم /عبدالرحمن الصادق أبو فول - بشارع الجمهورية - ههيا - محافظة الشرقية.", "governorate": "Sharqia", "maps_link": "https://goo.gl/maps/FTwfoBj2zjFmiz9d8"}, {"name_en": "AlsharqiaMiniaElQamh", "name_ar": "منيا القمح", "address": "المحل التجاري رقم (3) بالدور الأرضي - بالجهة الشرقية للمبنى ويطل على شارع سعد زغلول - بالقرب من شركات الإتصالات وشاومى وأمان - بندر منيا القمح - محافظة الشرقية.", "governorate": "Sharqia", "maps_link": "https://goo.gl/maps/kYpeU9b9o5PwEeMs7"}, {"name_en": "KafrElsheikhELHamoul", "name_ar": "الحامول", "address": "المحل التجاري رقم (2) بالدور الأرضي - ببرج النخبة - شارع المركز الجديد – قريب جدا من قسم شرطة الحامول وعلى نفس صف بنك القاهر ة وعلى قرب من فروع فودافون وأورانج - مركز الحامول - محافظة كفر الشيخ", "governorate": "Kafr El Sheikh", "maps_link": "https://goo.gl/maps/gUNeLNSRTjwHNGdK9"}, {"name_en": "SohagAkhmim", "name_ar": "أخميم", "address": "المحل التجاري رقم (1) بالدور الأرضي بالعقار الكائن ناحية عرب الأطاولة - طريق أخميم بعد فودافون ووي ومقابل تاكي للمراتب - محافظة سوهاج.", "governorate": "Sohag", "maps_link": "https://goo.gl/maps/2m5qW9YsiYYhCNVA6"}, {"name_en": "SohagELBalyana", "name_ar": "البلينا", "address": "المحل التجاري رقم (3) بالدور الأرضي -شارع مدخل المدينة الشرقي ( ترعة أم الطبول ) - حوض المفارق – أسفل شركة تساهيل – ثاني عقار بعد بنك مصر - مركز البلينا - محافظة سوهاج", "governorate": "Sohag", "maps_link": "https://goo.gl/maps/4iWSKaXSL3qqfkVB8"}, {"name_en": "KafrElsheikhSidiSalem", "name_ar": "سيدي سالم", "address": "المحل التجاري رقم (2) بالدور الأرضي بالعمارة الكائنة بشارع 23 يوليو – العقار بجوار معمل البرج ويطل على المسجد الكبير بمدينة سيدي سالم- محافظة كفر الشيخ", "governorate": "Kafr El Sheikh", "maps_link": "https://goo.gl/maps/RDBgxvnzxVzCZ5Tb7"}, {"name_en": "WadiElNtroon", "name_ar": "وادي النطرون", "address": "المحل التجاري رقم (1) بالدور الأرضي ميدان لفظ الجلاله - وسط البلد - مركز وادي النطرون - محافظة البحيرة", "governorate": "ElBahiera", "maps_link": "https://goo.gl/maps/4EnstydRk34ceH5Z8"}, {"name_en": "ElNubariyah", "name_ar": "النوبارية", "address": "المحل التجاري رقم (36) بالدور الأرضي بالسوق التجاري - المجاورة الأولى بالحي الأول – بجوار فودافون ومقلة المدينة ووالجهة المقابلة للفروع اورانج و WEمدينة النوبارية - محافظة البحيرة", "governorate": "ElBahiera", "maps_link": "https://goo.gl/maps/uUqf5szxJgs3q6mp6"}, {"name_en": "LuxorEsna", "name_ar": "إسنا", "address": "المحل التجاري رقم (1) بالدور الأرضي بالعقار الكائن بشارع مصطفى كامل – مدينة إسنا - قريب جدا من فرع أمان وبنك مصر وفروع فوادفون وو WE - محافظة الأقصر", "governorate": "Luxor", "maps_link": "https://goo.gl/maps/qTXBwM5h6FF3KDzv7"}, {"name_en": "NajaaHammadi", "name_ar": "نجع حمادي", "address": "المحل التجاري رقم (2) بالدور الأرضي شارع 30 مارس – مدينة نجع حمادي - بجوار شركة وي والبنك الأهلى ومحطة القطار ويتواجد بالقرب من فرع فودافون وإتصالات وأمان – محافظة قنا", "governorate": "Qena", "maps_link": "https://goo.gl/maps/GdDziSdhMQwHZBau5"}, {"name_en": "DandyMall", "name_ar": "داندي مول", "address": "المحل التجاري رقم (133) بالدور ارضي - بالمول التجاري المعروف بأسم ( داندي مول ) بقطعة الأرض المسجلة برقم ( 3964) بالجيزة بالكيلو 28 طريق مصر إسكندرية الصحراوي - محافظة الجيزة.", "governorate": "Giza", "maps_link": "https://goo.gl/maps/LQrB973B7BAt9Uc7A"}, {"name_en": "KafrElsheikhFuwah", "name_ar": "فوة", "address": "المحل التجاري رقم (1) بالدور الأرضي شارع الفتح - مدينة فوة - محافظة كفر الشيخ.", "governorate": "Kafr El Sheikh", "maps_link": "https://goo.gl/maps/p5GjsyjaJmfQttVr7"}, {"name_en": "Tala", "name_ar": "تــــــــــــــلا", "address": "المحل التجاري رقم (4) بالدور الأرضي شارع الحرية – تــــــــــــــلا – قريب من فودافون ومحطة القطار – وبجوار محمصات الطاهرة - محافظة المنوفية .", "governorate": "Menofia", "maps_link": "https://goo.gl/maps/HrUVzf7mWZnarDGs9"}, {"name_en": "AlsharqiaMashtolElSouk", "name_ar": "مشتول السوق", "address": "المحل التجاري رقم (7-8) بالدور الأرضي برج الأحلام شارع شرق العروبة - مشتول السوق - محافظة الشرقية.", "governorate": "Sharqia", "maps_link": "https://goo.gl/maps/JsoPqzvREJnGN8LN6"}, {"name_en": "Qotour", "name_ar": "قطور البلد", "address": "المحل التجاري رقم (4) بالدور الأرضي بشارع داير الناحية طريق قطور البلد – طريق طنطا كفر الشيخ - أسفل جراند ستور و قريب جدا من فودافون وأورانج و WE – محافظة الغربية", "governorate": "Gharbia", "maps_link": "https://goo.gl/maps/4sPPyBVobS7S5Zkz5"}, {"name_en": "KafrElsheikhMotobus", "name_ar": "مطوبس", "address": "المحل التجاري رقم (1) بالدور الأرضي ذات واجهة شرقية مطل على شارع بورسعيد بجوار فوادفون وصيدلية الأمانة - بندر مطوبس - محافظة كفر الشيخ", "governorate": "Kafr El Sheikh", "maps_link": "https://goo.gl/maps/Hz7WcdWwocAi98Ws8"}, {"name_en": "DamiettaElZarqaa", "name_ar": "الزرقا", "address": "المحل التجاري رقم (3) بالدور الأرضي شارع عمرو بن العاص مع تقاطع شارع عرابي – (كوبري المركز ) أرض التقسيم – مدينة الزرقا – محافظة دمياط", "governorate": "Damietta", "maps_link": "https://goo.gl/maps/YhCYToZLHVyMH5Mv8"}, {"name_en": "SohagTema", "name_ar": "طما", "address": "المحل التجاري رقم (2) بالدور الأرضي بشارع الجمهورية - مدينة طما - محافظة سوهاج", "governorate": "Sohag", "maps_link": "https://goo.gl/maps/JDMYVaUk6Sv9qGsc7"}, {"name_en": "SohagELMonshah", "name_ar": "المنشاه", "address": "المحل التجاري رقم (2) بالدور الأرضي بالجهة البحرية بشارع الحرية أمام محطة السكة الحديد - بندر المنشأة - محافظة سوهاج", "governorate": "Sohag", "maps_link": "https://goo.gl/maps/VJZjH3mKkD6M8uYU9"}, {"name_en": "ElSayedaZainab", "name_ar": "السيدة زينب", "address": "المحل التجاري رقم (3ب) بالدور الأرضي بالواجهة من شارع بورسعيد من العمارة رقم 269 شارع بورسعيد- بجوار صيدلية السمرة وأمام بنك QNB وقريب من فوادفون وبنك القاهرة ومكتب بريد السيدة زينب - السيدة زينب - محافظة القاهرة", "governorate": "Cairo", "maps_link": "https://goo.gl/maps/gRENfWGckjLGJAj8A"}, {"name_en": "Qous", "name_ar": "قوص", "address": "المحل التجاري رقم (1) بالدور الأرضي شارع طريق النصر – قريب من شركات الإتصالات ( فوادفون وأورانج و WE) وبجوار محل دوشة للهواتف المحمول ومستتشفى مركز الرواد التخصصي وشركة مصر للتأمينات على الحياة - مدينة قوص - محافظة قنا", "governorate": "Qena", "maps_link": "https://goo.gl/maps/RWCmSQ28VbDv33LUA"}, {"name_en": "HoushEissa", "name_ar": "حوش عيسى", "address": "المحل التجاري رقم (1) بالدور الأرضي بشارع الجمهورية - حوش عيسى بجوار أورانج إكسبريس وقريب من كازيون ماركت وأمام النساجون الشرقيون- محافظة البحيرة", "governorate": "ElBahiera", "maps_link": "https://goo.gl/maps/L97moNH7gfHzYCV67"}, {"name_en": "AlexAbuQir", "name_ar": "أبو قير", "address": "المحل التجاري رقم (3) بالدور الأرضي قطعة رقم 60 و62 تنظيم تقاطع شارع بورسعيد مع شارع النهضة بالعقار المجوار لمدرسة الفرنسيسكان وأمام بنك مصر - أبو قير - قسم ثان المنتزة - محافظة الأسكندرية", "governorate": "Alexandria", "maps_link": "https://goo.gl/maps/pPLfFtUtEke2ncN17"}, {"name_en": "KafrElsheikhBaltim", "name_ar": "بلطيم", "address": "المحل التجاري رقم (8) بالدور الأرضي بالعمارة رقم (11) بالمشروع القومي للأسكان التابع للوحدة المحلية لمركز ومدينة بلطيم اسفل مركز دار الأشعة – أمام المطافي و الإسعاف وقريب من شركات الأتصالات فودافون و WE و أوارنج - مدينة بلطيم - محافظة كفر الشيخ", "governorate": "Kafr El Sheikh", "maps_link": "https://goo.gl/maps/fUeXetMUuJXF19W9A"}, {"name_en": "SohagAlMaraghah", "name_ar": "المراغة", "address": "المحل التجاري رقم (1) بالدور الأرضي من الناحية الغربية على شارع عبدالمنعم رياض - المركز القديم - مركز المراغة - محافظة سوهاج", "governorate": "Sohag", "maps_link": "https://goo.gl/maps/1JQw9cASMFHy14NG8"}, {"name_en": "Kirdasah", "name_ar": "كرداسة", "address": "المحل التجاري رقم (4) بالدور الأرضي شارع االمصرف اللبيني (بنك القرية) – أعلى ماركت كازيون - كرداسة - محافظة الجيزة.", "governorate": "Giza", "maps_link": "https://goo.gl/maps/tRnBbqwnUMvPtvk4A"}, {"name_en": "MiniaMallawi", "name_ar": "ملوي", "address": "المحل التجاري رقم (1) بالدور الأرضي شارع الجلاء وشارع بركات – بجوار أورانج وشركة نيو سيدني وأفواج للسياحة قريب من فودافون - بندر ملوي - محافظة المنيا", "governorate": "Menia", "maps_link": "https://goo.gl/maps/FcWEF48fWANAB7Ce9"}, {"name_en": "ElkhososHoudElSada", "name_ar": "الخصوص حوض السعادة", "address": "المحل التجاري الكائن بالدور الأرضي بالعقار رقم (5) شارع الخليج المصري - حوض السعادة رقم 8 بناحية الخصوص - محافظة القليوبية.", "governorate": "Qalyubia", "maps_link": "https://goo.gl/maps/EpCzW29YnybkR38VA"}, {"name_en": "DamiettaFaraskur", "name_ar": "فارسكور", "address": "المحل التجاري رقم (2-3) بالدور الأرضي شارع المركز - الترعة الشرقاوية بجوار كوبري هلالي - بجوار شركة WE وأمام فرع أمان - مدينة فارسكور - محافظة دمياط", "governorate": "Damietta", "maps_link": "https://goo.gl/maps/m4vf6ygrHQVHwvx47"}, {"name_en": "AlexAwayed", "name_ar": "العوايد", "address": "المحل التجاري رقم (3) بالدور الأرضي عزبة القلعة - البر القبلي - شارع قنال المحمودية - العوايد - قسم ثان الرمل برج مكة بجوار مقهى البحار- محافظة الأسكندرية", "governorate": "Alexandria", "maps_link": "https://goo.gl/maps/8G5MJ7XNd1zAk6ex7"}, {"name_en": "GizaBashtailElgawhara", "name_ar": "الجوهرة بشتيل", "address": "المحل التجاري الكائن نموذج رقم (19) الدور الأرضي عمارة الجوهرة بالاس - شارع بشتيل العمومي – بجوار فوادفون ومعمل ألفا - بشتيل - إمبابة - محافظة الجيزة", "governorate": "Giza", "maps_link": "https://goo.gl/maps/8yYiKhgp81iBmGeM9"}, {"name_en": "GizaShabramant", "name_ar": "شبرامنت", "address": "المحل التجاري الكائن بالدور الأرضي بطريق المريوطية بجوار الجمعية الزراعية وأعلى أسواق الرضا - قرية شبرامنت - محافظة الجيزة", "governorate": "Giza", "maps_link": "https://goo.gl/maps/6deA6Sq33eAGAhcE9"}, {"name_en": "MenyetElNasr", "name_ar": "منية النصر", "address": "المحل التجاري رقم (1) الدور الأرضي طريق منية النصر - البجلات - مدينة منية النصر – بجوار سنتر الكباس هاوس وقريب من فروع WE وأورانج- محافظة الدقهلية.", "governorate": "Dakahlia", "maps_link": "https://goo.gl/maps/1BqU8f4BykPpyiAR6"}, {"name_en": "Samannoud", "name_ar": "سمنود", "address": "المحل التجاري رقم (4) الكائن بالدور الأرضي بالعقار الكائن بشارع الممر العلوي بحوض الفدان وساحل قابيل - أمام المركز القديم - مركز سمنود - محافظة الغربية", "governorate": "Gharbia", "maps_link": "https://goo.gl/maps/L4v5gAhyyMbGihAbA"}, {"name_en": "ElShohada", "name_ar": "الشهداء", "address": "المحل التجاري رقم (1) الكائن بالدور الأرضي بالعقار الكائن بشارع بورسعيد بجوار فرع إتصالات وقريب من WE و اورانج أكسبريس - سرسنا- مركز الشهداء - محافظة المنوفية", "governorate": "Menofia", "maps_link": "https://goo.gl/maps/KgN58gSMYpnsXLew9"}, {"name_en": "NewMostord", "name_ar": " مسطرد الجديد", "address": "المحل التجاري رقم (5) بالدور الأرضي شارع ترعة الإسماعيلية – مسطرد – شبرا لخيمة - بجوار المسجد الكبير صيحة الحق– محافظة القليوبية.", "governorate": "Qalyubia", "maps_link": "https://goo.gl/maps/ErGzWFkDwSauoeKr9"}, {"name_en": "ElQurein", "name_ar": "القرين", "address": "المحل التجاري رقم (1) الكائن بالدور الأرضي بشارع مصطفى زيدان - الشيخة حمدة - بجوار أورانج بوتيك وأمام فودافون وقربن من فرع إتصالات - مدينة القرين - محافظة الشرقية.", "governorate": "Sharqia", "maps_link": "https://goo.gl/maps/JfgbeCrCqEvc12o46"}, {"name_en": "ElKasasin", "name_ar": "القصاصين", "address": "المحل التجاري رقم (1) الكائن بالدور الأرضي بشارع المستشفى العسكري ومجلس المدينة – قطعة رقم 250 حوض جزء من فصل ثان بحوض الجبل البحري- القصاصين – مركز التل الكبير – على مقربه من فروع فودافون وأورانج – محافظة الإسماعيلية", "governorate": "Ismailia", "maps_link": "https://goo.gl/maps/US7evXtenHTskx6JA"}, {"name_en": "Zefta", "name_ar": "زفتي", "address": "المحل التجاري رقم (1) الكائن بالدور الأرضي بشارع الجمهورية بجوار نيو أيز للبصريات و فرع WE وأمام فرع فودافون وعلى قريب من فروع أورانج بوتيك وإتصالات- زفتى - مركز زفتى - محافظة الغربية", "governorate": "Gharbia", "maps_link": "https://goo.gl/maps/TrtW1vJmcr2TMBy99"}, {"name_en": "KafrElsheikhBiyala", "name_ar": "بيَلا", "address": "المحل التجاري رقم (1) الكائن بالدور الأرضي يطل على شارع الجمهورية أمام فودافون وقريب من فروع أورانج بوتيك وإتصالات ووWE - بيلا - محافظة كفر الشيخ", "governorate": "Kafr El Sheikh", "maps_link": "https://goo.gl/maps/37GraKPVpjr7twoX7"}, {"name_en": "SuezRoad", "name_ar": "طريق السويس", "address": "المحل التجاري رقم (19) الكائن بموقف الكيلو 4.50 اسفل كوبري الجيش – طريق السويس – محافظة القاهرة", "governorate": "Cairo", "maps_link": "https://goo.gl/maps/hjtMeMe6nn4rngUJA"}];
+
+// Init map centered on Egypt
+const map = L.map('map', { zoomControl: false }).setView([26.8, 30.8], 6);
+L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+  attribution: '&copy; OpenStreetMap &copy; CARTO',
+  subdomains: 'abcd', maxZoom: 19
+}).addTo(map);
+
+// Custom marker icon
+const tealIcon = L.divIcon({
+  className: '',
+  html: `<div style="
+    width:28px;height:28px;
+    background:#00c8aa;
+    border:2.5px solid #fff;
+    border-radius:50% 50% 50% 0;
+    transform:rotate(-45deg);
+    box-shadow:0 2px 8px rgba(0,200,170,0.4);
+  "></div>`,
+  iconSize: [28, 28],
+  iconAnchor: [14, 28],
+  popupAnchor: [0, -30]
+});
+
+const activeIcon = L.divIcon({
+  className: '',
+  html: `<div style="
+    width:34px;height:34px;
+    background:#009e87;
+    border:3px solid #fff;
+    border-radius:50% 50% 50% 0;
+    transform:rotate(-45deg);
+    box-shadow:0 3px 14px rgba(0,150,120,0.5);
+  "></div>`,
+  iconSize: [34, 34],
+  iconAnchor: [17, 34],
+  popupAnchor: [0, -36]
+});
+
+// Geocode approximations per governorate (center coords)
+const GOV_COORDS = {
+  "Cairo": [30.05, 31.25], "Giza": [30.0, 31.1], "Alexandria": [31.2, 29.95],
+  "Dakahlia": [31.05, 31.38], "Gharbia": [30.87, 31.03], "Sharqia": [30.73, 31.72],
+  "Qalyubia": [30.33, 31.22], "Menofia": [30.6, 30.98], "Kafr El Sheikh": [31.1, 30.94],
+  "ElBahiera": [30.86, 30.34], "Ismailia": [30.59, 32.27], "Port Said": [31.26, 32.28],
+  "Suez": [29.97, 32.54], "Damietta": [31.41, 31.82], "Sohag": [26.55, 31.7],
+  "Assiut": [27.18, 31.18], "Menia": [28.08, 30.75], "Beni Suef": [29.07, 31.1],
+  "Fayoum": [29.31, 30.84], "Aswan": [24.09, 32.9], "Luxor": [25.7, 32.64],
+  "Qena": [26.16, 32.72], "Red Sea": [27.26, 33.81], "Marsa Matrouh": [31.35, 27.24],
+  "El Wady El Gadid": [25.44, 30.56]
+};
+
+// Parse coords from maps.google.com link if present
+function parseCoordsFromLink(link) {
+  const m = link.match(/q=([0-9.-]+),([0-9.-]+)/);
+  if (m) return [parseFloat(m[1]), parseFloat(m[2])];
+  return null;
+}
+
+// Build markers
+const markers = [];
+const markerLayer = L.layerGroup().addTo(map);
+
+BRANCHES.forEach((b, i) => {
+  let coords = parseCoordsFromLink(b.maps_link);
+  if (!coords) {
+    const base = GOV_COORDS[b.governorate] || [26.8, 30.8];
+    // small jitter so markers don't overlap perfectly
+    coords = [
+      base[0] + (Math.random() - 0.5) * 0.18,
+      base[1] + (Math.random() - 0.5) * 0.18
+    ];
+  }
+  b._coords = coords;
+
+  const marker = L.marker(coords, { icon: tealIcon });
+
+  marker.bindPopup(`
+    <div class="popup-inner">
+      <div class="popup-title">${b.name_en}</div>
+      <div class="popup-ar">${b.name_ar}</div>
+      <span class="popup-gov">${b.governorate}</span>
+      <div class="popup-addr">${b.address}</div>
+      <a class="popup-link" href="${b.maps_link}" target="_blank" rel="noopener">
+        📍 Open in Google Maps
+      </a>
+    </div>
+  `, { maxWidth: 280 });
+
+  marker.on('click', () => activateCard(i));
+  markers.push({ marker, branch: b, index: i });
+  markerLayer.addLayer(marker);
+});
+
+// Populate governorate dropdown
+const govSet = [...new Set(BRANCHES.map(b => b.governorate))].sort();
+const govSelect = document.getElementById('gov-filter');
+govSet.forEach(g => {
+  const opt = document.createElement('option');
+  opt.value = g; opt.textContent = g;
+  govSelect.appendChild(opt);
+});
+
+// Render list
+let activeIndex = null;
+let filtered = [...BRANCHES.map((b,i) => i)];
+
+function renderList(indices) {
+  const list = document.getElementById('branch-list');
+  document.getElementById('count').textContent = indices.length;
+  document.getElementById('header-count').textContent = indices.length + ' locations';
+
+  if (indices.length === 0) {
+    list.innerHTML = `<div class="no-results"><div class="emoji">🔍</div>No branches found.<br>Try a different search.</div>`;
+    return;
+  }
+
+  list.innerHTML = '';
+  indices.forEach(i => {
+    const b = BRANCHES[i];
+    const card = document.createElement('div');
+    card.className = 'branch-card' + (activeIndex === i ? ' active' : '');
+    card.dataset.index = i;
+    card.innerHTML = `
+      <div class="card-top">
+        <div class="card-names">
+          <div class="name-en">${b.name_en}</div>
+          <div class="name-ar">${b.name_ar}</div>
+        </div>
+        <span class="gov-tag">${b.governorate}</span>
+      </div>
+      <div class="card-address">${b.address}</div>
+      <a class="open-maps" href="${b.maps_link}" target="_blank" rel="noopener" onclick="event.stopPropagation()">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        Open in Google Maps
+      </a>
+    `;
+    card.addEventListener('click', () => activateCard(i));
+    list.appendChild(card);
+  });
+}
+
+function activateCard(idx) {
+  activeIndex = idx;
+  const b = BRANCHES[idx];
+
+  // Reset all icons
+  markers.forEach(m => m.marker.setIcon(tealIcon));
+  // Highlight active
+  markers[idx].marker.setIcon(activeIcon);
+  markers[idx].marker.openPopup();
+
+  // Pan map
+  map.setView(b._coords, 14, { animate: true });
+
+  // Scroll to card
+  const card = document.querySelector(`.branch-card[data-index="${idx}"]`);
+  if (card) {
+    document.querySelectorAll('.branch-card').forEach(c => c.classList.remove('active'));
+    card.classList.add('active');
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+function applyFilters() {
+  const q = document.getElementById('search').value.toLowerCase().trim();
+  const gov = document.getElementById('gov-filter').value;
+
+  const result = BRANCHES.map((b, i) => i).filter(i => {
+    const b = BRANCHES[i];
+    const matchGov = !gov || b.governorate === gov;
+    const matchQ = !q ||
+      b.name_en.toLowerCase().includes(q) ||
+      b.name_ar.includes(q) ||
+      b.address.includes(q) ||
+      b.governorate.toLowerCase().includes(q);
+    return matchGov && matchQ;
+  });
+
+  // Update map markers visibility
+  markers.forEach(({ marker, branch, index }) => {
+    if (result.includes(index)) {
+      markerLayer.addLayer(marker);
+    } else {
+      markerLayer.removeLayer(marker);
+    }
+  });
+
+  renderList(result);
+}
+
+document.getElementById('search').addEventListener('input', applyFilters);
+document.getElementById('gov-filter').addEventListener('change', applyFilters);
+
+// Initial render
+renderList(BRANCHES.map((_, i) => i));
+</script>
+</body>
+</html>
